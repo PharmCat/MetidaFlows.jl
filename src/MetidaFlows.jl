@@ -468,9 +468,10 @@ abstract type AbstractNodeInputBuffer  <: AbstractNodeFields end
 
 # Обеспечивает Dict совместимое поведение AbstractNodeFields (NodeState)
 Base.getindex(obj::AbstractNodeFields, f::Symbol) = getfield(obj, f)
-function Base.setindex!(obj::T, val, f::Symbol) where T <: AbstractNodeFields
+# keyword order pass to setfield! =>  :monotonic, :release, :sequentially_consistent orders can be used
+function Base.setindex!(obj::T, val, f::Symbol; order::Symbol = :not_atomic) where T <: AbstractNodeFields
     ismutabletype(T) || error("$(T) is immutable: a node container that the engine writes to must be a `mutable struct`")
-    setfield!(obj, f, val)
+    setfield!(obj, f, val, order)
 end
 Base.keys(obj::AbstractNodeFields)                   = fieldnames(typeof(obj))
 Base.haskey(obj::AbstractNodeFields, f::Symbol)      = hasfield(typeof(obj), f)
@@ -737,11 +738,12 @@ mutable struct NodeState <: AbstractNodeState
     ready_ports::Vector{Symbol}
     execution_id::UInt64
     log::Vector{LogMsg}
-    stop::Bool
+    @atomic stop::Bool
     function NodeState()
         new(0, Symbol[], 0, LogMsg[], false)
     end
-end 
+end
+
 """
     Base.empty!(ns::NodeState)
 
@@ -751,7 +753,7 @@ function Base.empty!(ns::NodeState)
     ns.exec_n = 0
     empty!(ns.ready_ports)
     ns.execution_id = 0
-    ns.stop = false
+    @atomic ns.stop = false
     empty!(ns.log)
 end
 #
@@ -2427,7 +2429,7 @@ function reset_node!(node::N, rank::Int) where N <: AbstractDataNode
     if rank >= 3                                          # :soft
         node.state.exec_n = 0
         #  Признак остановки принадлежит прогону, а не узлу.
-        node.state.stop   = false
+        @atomic node.state.stop   = false
     end
     if rank >= 4                                          # :full
         empty!(node.state[:ready_ports])
@@ -2576,7 +2578,7 @@ Which node stopped a run is an ordinary query afterwards:
 See also [`isstoprequested`](@ref).
 """
 request_stop!(node::AbstractDataNode, flag::Bool = true) = (request_stop!(node.state, flag); node)
-request_stop!(st::NodeState, flag::Bool = true) = (st.stop = flag; st)
+request_stop!(st::NodeState, flag::Bool = true) = (@atomic  st.stop = flag; st)
 request_stop!(st::AbstractNodeState, flag::Bool = true) = error("Node state of type $(typeof(st)) has no `stop` field; `request_stop!` needs a `NodeState`")
 
 """
@@ -2671,7 +2673,7 @@ earlier run is still raised: that run ends at the same node again. Lower the
 flag with `request_stop!(node, false)` when that is not what you meant.
 """
 isstoprequested(node::AbstractDataNode) = isstoprequested(node.state)
-isstoprequested(st::NodeState) = st.stop
+isstoprequested(st::NodeState) = @atomic st.stop
 isstoprequested(::AbstractNodeState) = false
 
 """
