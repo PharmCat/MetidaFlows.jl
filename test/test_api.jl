@@ -135,8 +135,10 @@ end
     @test st[:exec_n] == 3
     push!(st[:ready_ports], :x)
 
-    # Признак остановки доступен и через поле, и через getindex.
-    st[:stop] = true
+    # Признак остановки доступен и через поле, и через getindex/setindex!.
+    setindex!(st, true, :stop; order = :sequentially_consistent)
+
+
     @test isstoprequested(DataNode(ConstNode, spec_const(); state = st))
 
     # empty! возвращает состояние к исходному виду.
