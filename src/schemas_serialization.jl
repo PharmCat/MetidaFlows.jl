@@ -758,8 +758,8 @@ silences it. The two ways out are to register the variant under a key of its
 own before writing ([`register_node!`](@ref)) or to carry specifications in the
 file yourself, with `usermode = true` and a [`dict_to_spec`](@ref) method.
 """
-function workflow_to_dict(w::Workflow; values::Bool = true, state::Bool = false,
-                          throw_warn::Bool = true)
+function workflow_to_dict(w::Workflow; values::Bool = true, state::Bool = false, specs::Bool = true, settings::Bool = true,
+                          throw_warn::Bool = true, throw_error::Bool = false)
     d                = Dict{String, Any}()
     d["format_version"] = SNAPSHOT_FORMAT_VERSION
     d["id"]          = w.id
@@ -773,20 +773,25 @@ function workflow_to_dict(w::Workflow; values::Bool = true, state::Bool = false,
     #  посреди загрузки.
     private = Int[]
     for (k,v) in w.nodes
-        n[string(k)] = node_to_dict(v; values = values, state = state)
+        n[string(k)] = node_to_dict(v; specs = specs, settings  = settings, values = values, state = state)
         #  Ключ нашёлся - значит в реестре есть запись с тем же интерфейсом, и
         #  круг честный. Не нашёлся - в файл ушло имя типа, и узел вернётся с
         #  его портами. Незарегистрированный тип - забота загрузки, она
         #  откажет по имени.
         isnothing(noderegkey(v)) && isregistered(nodetypestr(v)) && push!(private, k)
     end
-    if throw_warn && !isempty(private)
+    if !isempty(private) && (throw_error || throw_warn)
         sort!(private)
-        @warn "Node(s) $(private) hold a specification that is registered under no key, " *
-              "so the snapshot names the specification of their type and they will come " *
-              "back with its ports. Register the variant with " *
-              "`register_node!(node; key = \"...\")` before writing, or load with " *
-              "`usermode = true` and a `dict_to_spec` method of your own."
+        msg = "Node(s) $(private) hold a specification that is registered under no key, " *
+                "so the snapshot names the specification of their type and they will come " *
+                "back with its ports. Register the variant with " *
+                "`register_node!(node; key = \"...\")` before writing, or load with " *
+                "`usermode = true` and a `dict_to_spec` method of your own."
+        if throw_error
+            error(msg)
+        elseif throw_warn
+            @warn msg
+        end
     end
     d["nodes"]       = n
     d["c_iter"]      = w.c_iter

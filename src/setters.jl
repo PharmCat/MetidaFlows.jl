@@ -115,7 +115,7 @@ function setreadyports!(node::AbstractDataNode, labels::Symbol...)
     return portvec
 end
 
-function setreadyports!(node::AbstractDataNode, v)
+function setreadyports!(node::AbstractDataNode, v::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}})
     portvec = getstate(node, :ready_ports)
     resize!(portvec, length(v))
     @inbounds for i in eachindex(v)

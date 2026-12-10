@@ -60,6 +60,11 @@ getinputmeta,
 failed_nodes,
 check_failed_nodes
 
+#same_port,
+#same_interface,
+
+
+
 """
     AbstractDataNode
  
@@ -1499,6 +1504,9 @@ end
 #  стоила 9,0 мс и 4,5 МБ на снимок графа из 300 узлов при 20 ключах в
 #  реестре против 0,78 мс и 1,2 МБ на быстром пути. Прямое сравнение
 #  ничего не аллоцирует.
+"""
+    same_port(a::PortSpec, b::PortSpec)
+"""
 function same_port(a::PortSpec, b::PortSpec)
     #  Тип несёт арность (SinglePort/MultiPort), поэтому сравнивается он.
     typeof(a) === typeof(b) || return false
@@ -1509,6 +1517,9 @@ function same_port(a::PortSpec, b::PortSpec)
     a.handover  == b.handover || return false
     return a.name == b.name
 end
+"""
+    same_interface(a::NodeSpec, b::NodeSpec)
+"""
 function same_interface(a::NodeSpec, b::NodeSpec)
     a === b && return true
     a.name == b.name || return false
@@ -2141,8 +2152,8 @@ could reorder the inputs of a node that nobody edited.
 # Returns
 Assigned connection identifier (`Int`).
 """
-function add_connection!(model::Workflow, c::NodeConnection; id::Int = 0)::Int
-    check_connection_validity(model, c)
+function add_connection!(model::Workflow, c::NodeConnection; id::Int = 0, throw_error::Bool = true, throw_warn::Bool = true)::Int
+    check_connection_validity(model, c; throw_error = throw_error, throw_warn = throw_warn)
     cid, model.c_iter = pickid(model.c_iter, model.connections, id, "Connection")
     model.ver += 1
     model.connections[cid] = c

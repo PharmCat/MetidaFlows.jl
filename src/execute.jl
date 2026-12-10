@@ -107,6 +107,10 @@ function execute_node!(model::Workflow, node::N, id::Int,
     end
 end
 
+# check execute_unsafe! should be Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}
+check_execute_unsafe_type(::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}) = true
+check_execute_unsafe_type(::Any) = error("Wrong execute_unsafe! output")
+
 #  БАРЬЕР ФУНКЦИИ. Узел достаётся из `Dict{Int, DataNode}`, то есть приходит
 #  абстрактно типизированным, и в теле ниже к его полям обращаются много раз.
 #  Передача узла аргументом даёт компиляции его конкретный тип: один
@@ -141,7 +145,7 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
         if length(model.nodes) > 1000 @warn "A large number of nodes (nodes count = $(length(model.nodes))) can cause stack overflow." end
         parents = get_parents(model, id)
         for (k,p) in parents
-            execute!(model, p; settings = settings)
+            execute!(model, p; settings = settings, throw_error = throw_error)
         end
     end
     # Check is valid 
@@ -156,7 +160,9 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
     # Execute node
     ready_ports = try 
         node.state.exec_n += 1
-        execute_unsafe!(node)
+        rp = execute_unsafe!(node)
+        check_execute_unsafe_type(rp)
+        rp
     catch e
         setstatus!(node, :failed)
         # Log error
