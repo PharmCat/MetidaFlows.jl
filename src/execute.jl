@@ -162,6 +162,11 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
         node.state.exec_n += 1
         rp = execute_unsafe!(node)
         check_execute_unsafe_type(rp)
+        # Post-execution validation
+        if !validate_result(node)
+            setstatus!(node, :invalid_result)
+            return Symbol[]
+        end
         rp
     catch e
         setstatus!(node, :failed)
@@ -172,11 +177,7 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
         end
         return Symbol[]
     end
-    # Post-execution validation
-    if !validate_result(node)
-        setstatus!(node, :invalid_result)
-        return Symbol[]
-    end
+    
     # Save state ready_ports
     setreadyports!(node, ready_ports)
     # push outputs for each ready port

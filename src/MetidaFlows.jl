@@ -2176,9 +2176,9 @@ function add_connection!(model::Workflow, c::NodeConnection; id::Int = 0, throw_
     audit!(model, ConnectionAdded(cid, c.output_id, c.output_port, c.input_id, c.input_port))
     return cid
 end
-function add_connection!(model::Workflow, id_out::Int, port_out::Symbol, id_in::Int, port_in::Symbol; id::Int = 0)
+function add_connection!(model::Workflow, id_out::Int, port_out::Symbol, id_in::Int, port_in::Symbol; id::Int = 0, throw_error::Bool = true, throw_warn::Bool = true)
     connection = NodeConnection(id_out, port_out, id_in, port_in)
-    return add_connection!(model, connection; id = id)
+    return add_connection!(model, connection; id = id, throw_error = throw_error, throw_warn = throw_warn)
 end
 
 """
