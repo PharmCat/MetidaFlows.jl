@@ -156,8 +156,8 @@ end
 
     #  setreadyports! переиспользует существующий вектор и его же возвращает,
     #  поэтому `return setreadyports!(node, :out)` в теле узла не выделяет памяти.
-    @test setreadyports!(node, [:a, :b]) === getstate(node, :ready_ports)
-    @test getstate(node, :ready_ports) == [:a, :b]
+    @test setreadyports!(node, [:out]) === getstate(node, :ready_ports)
+    @test getstate(node, :ready_ports) == [:out]
     setreadyports!(node, Symbol[])
     @test isempty(getstate(node, :ready_ports))
 
