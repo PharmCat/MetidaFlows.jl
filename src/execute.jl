@@ -107,9 +107,6 @@ function execute_node!(model::Workflow, node::N, id::Int,
     end
 end
 
-# check execute_unsafe! should be Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}
-check_execute_unsafe_type(::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}) = true
-check_execute_unsafe_type(::Any) = error("Wrong execute_unsafe! output")
 
 #  БАРЬЕР ФУНКЦИИ. Узел достаётся из `Dict{Int, DataNode}`, то есть приходит
 #  абстрактно типизированным, и в теле ниже к его полям обращаются много раз.
@@ -161,12 +158,13 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
     ready_ports = try 
         node.state.exec_n += 1
         rp = execute_unsafe!(node)
-        check_execute_unsafe_type(rp)
         # Post-execution validation
         if !validate_result(node)
             setstatus!(node, :invalid_result)
             return Symbol[]
         end
+        # Save state ready_ports
+        setreadyports!(node, rp)
         rp
     catch e
         setstatus!(node, :failed)
@@ -178,8 +176,6 @@ function _execute_node_body!(model::Workflow, node::N, id::Int,
         return Symbol[]
     end
     
-    # Save state ready_ports
-    setreadyports!(node, ready_ports)
     # push outputs for each ready port
     push_buffer!(model, id)
     #  снять с потребителей значения тех портов, в которые на этом исполнении не публиковали, иначе "нет значения" не отличить от значения прошлого витка

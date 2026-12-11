@@ -51,6 +51,18 @@ function setstate!(node::AbstractDataNode, s::Symbol, v)
     node
 end
 
+
+# check execute_unsafe! should be Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}
+function check_output_port_list(node::N, v::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}}) where N <: AbstractDataNode
+    for l in v
+        isportexist(node, l, :output) ||
+            error("Port $(l) is not an output port of node $(getid(node))")
+    end
+    return true
+end
+check_output_port_list(::Any,::Any) = error("Wrong output port list")
+
+
 """
     setreadyports!(node::AbstractDataNode, labels::Symbol...) -> Vector{Symbol}
     setreadyports!(node::AbstractDataNode, labels) -> Vector{Symbol}
@@ -103,10 +115,7 @@ from user code, and raising there would escape the run instead of marking the
 node.
 """
 function setreadyports!(node::AbstractDataNode, labels::Symbol...)
-    for l in labels
-        isportexist(node, l, :output) ||
-            error("Port $(l) is not an output port of node $(getid(node))")
-    end
+    check_output_port_list(node, labels)
     portvec = getstate(node, :ready_ports)
     resize!(portvec, length(labels))
     @inbounds for i in eachindex(labels)
@@ -115,11 +124,12 @@ function setreadyports!(node::AbstractDataNode, labels::Symbol...)
     return portvec
 end
 
-function setreadyports!(node::AbstractDataNode, v::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}})
+function setreadyports!(node::AbstractDataNode, labels::Union{Tuple{Vararg{Symbol}}, AbstractVector{Symbol}})
+    check_output_port_list(node, labels)
     portvec = getstate(node, :ready_ports)
-    resize!(portvec, length(v))
-    @inbounds for i in eachindex(v)
-        portvec[i] = v[i]
+    resize!(portvec, length(labels))
+    @inbounds for i in eachindex(labels)
+        portvec[i] = labels[i]
     end
     return portvec
 end
