@@ -2154,10 +2154,10 @@ identifiers it was saved with restores that order as well - while renumbering
 could reorder the inputs of a node that nobody edited.
 
 # Returns
-Assigned connection identifier (`Int`).
+Assigned connection identifier (`Int`). Return 0 if throw_error == false and connection validity check failed.
 """
 function add_connection!(model::Workflow, c::NodeConnection; id::Int = 0, throw_error::Bool = true, throw_warn::Bool = true)::Int
-    check_connection_validity(model, c; throw_error = throw_error, throw_warn = throw_warn)
+    check_connection_validity(model, c; throw_error = throw_error, throw_warn = throw_warn) || return 0
     cid, model.c_iter = pickid(model.c_iter, model.connections, id, "Connection")
     model.ver += 1
     model.connections[cid] = c
